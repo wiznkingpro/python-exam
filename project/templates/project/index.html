@@ -1,0 +1,14 @@
+{% extends "project/base_generic.html" %}
+
+{% block title %}Главная{% endblock %}
+
+{% block content %}
+<h1>Главная страница</h1>
+{% if user.is_authenticated %}
+    <h3>Username: {{ user.username }}</h3>
+    <a href="{% url 'logout' %}">Выйти</a>
+{% else %}
+    <a href="{% url 'login' %}">Войти</a>
+    <a href="{% url 'register' %}">Зарегистрироваться</a>
+{% endif %}
+{% endblock %}
