@@ -1,0 +1,97 @@
+# 1. Скачать репозиторий и поставить зависимости
+git clone https://github.com
+cd php-prac
+composer config policy.advisories.block false
+composer install --ignore-platform-req=php
+
+# 2. Создать базу данных и загрузить готовый дамп
+sudo mysql -e "CREATE DATABASE IF NOT EXISTS php_prac CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+sudo mysql -e "ALTER USER 'root'@'localhost' IDENTIFIED WITH mysql_native_password BY ''; FLUSH PRIVILEGES;"
+mysql -u root php_prac < database.sql
+
+# 3. Записать настройки подключения в config/db.php
+cat << 'EOF' > config/db.php
+<?php
+return [
+    'driver' => 'mysql',
+    'host' => '127.0.0.1',
+    'database' => 'php_prac',
+    'username' => 'root',
+    'password' => '',
+    'charset' => 'utf8',
+    'collation' => 'utf8_unicode_ci',
+    'prefix' => '',
+];
+EOF
+
+# 4. Запустить встроенный сервер PHP
+php -S localhost:8000 -t public
+
+# Сайт откроется на: http://localhost:8000
+# Суперадмин: superadmin / superadmin
+# Админ: admin / admin
+
+---
+
+## РЕШЕНИЕ ВОЗМОЖНЫХ ПРОБЛЕМ
+
+### 1. Не установлены PHP, Composer или MySQL
+# Ошибка: "command not found: php / composer / mysql"
+sudo apt update
+sudo apt install -y php php-cli php-mysql php-mbstring php-xml php-curl composer mysql-server unzip
+
+# Для Fedora / RedOS / ALT Linux:
+sudo dnf install -y php php-cli php-mysqlnd php-mbstring php-xml composer mariadb-server
+sudo systemctl start mariadb
+
+# Если composer старой версии и не знает команду config:
+php -r "copy('https://getcomposer.org', 'composer-setup.php');"
+php composer-setup.php
+php -r "unlink('composer-setup.php');"
+sudo mv composer.phar /usr/local/bin/composer
+
+### 2. Composer ругается на нехватку расширений PHP (ext-dom, ext-mbstring и др.)
+# Ошибка: "requested PHP extension ... is missing from your system"
+# Вариант А (быстро проигнорировать все проверки):
+composer install --ignore-platform-reqs
+
+# Вариант Б (доустановить пакеты):
+sudo apt install -y php-mbstring php-xml php-dom php-zip php-mysql
+
+### 3. MySQL выключен или не пускает под root
+# Ошибка: "SQLSTATE[HY000] [2002] Connection refused"
+sudo systemctl start mysql
+# или:
+sudo service mysql start
+# или (для MariaDB):
+sudo systemctl start mariadb
+
+# Ошибка: "Access denied for user 'root'@'localhost'"
+# Создать отдельного пользователя БД для проекта (обходит все запреты root):
+sudo mysql -e "CREATE DATABASE IF NOT EXISTS php_prac CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+sudo mysql -e "CREATE USER IF NOT EXISTS 'prac_user'@'127.0.0.1' IDENTIFIED BY '123456';"
+sudo mysql -e "GRANT ALL PRIVILEGES ON php_prac.* TO 'prac_user'@'127.0.0.1'; FLUSH PRIVILEGES;"
+mysql -u prac_user -p123456 -h 127.0.0.1 php_prac < database.sql
+
+# Подставить нового пользователя в config/db.php:
+sed -i "s/'username' => 'root'/'username' => 'prac_user'/g" config/db.php
+sed -i "s/'password' => ''/'password' => '123456'/g" config/db.php
+
+### 4. Импорт через phpMyAdmin (если установлен XAMPP / LAMP)
+sudo /opt/lampp/lampp start
+# Открыть http://localhost/phpmyadmin -> создать базу php_prac -> Импорт -> выбрать database.sql
+
+### 5. Порт 8000 занят
+# Ошибка: "Address already in use"
+php -S localhost:8080 -t public
+# Открывать: http://localhost:8080
+
+### 6. Главная открывается, но при клике на разделы выдает 404 Not Found
+# Встроенный сервер не читает .htaccess — передаем index.php напрямую:
+php -S localhost:8000 -t public public/index.php
+
+### 7. Вылезают предупреждения Deprecated на весь экран
+sed -i 's/<?php/<?php error_reporting(E_ALL \& ~E_DEPRECATED);/' public/index.php
+
+### 8. Ошибки прав доступа к папкам
+chmod -R 775 ~/php-prac
