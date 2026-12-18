@@ -17,14 +17,15 @@ grep -rn "database" config/ core/ public/
 cat << 'EOF' > config/db.php
 <?php
 return [
-    'driver' => 'mysql',
-    'host' => '127.0.0.1',
-    'database' => 'php_prac',
-    'username' => 'root',
-    'password' => '',
-    'charset' => 'utf8',
-    'collation' => 'utf8_unicode_ci',
-    'prefix' => '',
+   'driver' => 'mysql',
+   'host' => '127.0.0.1',
+   'port' => '8889', #на линуксе по дефолту 3306 на маке 8886
+   'database' => 'php_prac_test',
+   'username' => 'root',
+   'password' => 'root',
+   'charset' => 'utf8',
+   'collation' => 'utf8_unicode_ci',
+   'prefix' => '',
 ];
 EOF
 
