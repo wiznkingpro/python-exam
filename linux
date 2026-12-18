@@ -9,6 +9,10 @@ sudo mysql -e "CREATE DATABASE IF NOT EXISTS php_prac CHARACTER SET utf8mb4 COLL
 sudo mysql -e "ALTER USER 'root'@'localhost' IDENTIFIED WITH mysql_native_password BY ''; FLUSH PRIVILEGES;"
 mysql -u root php_prac < database.sql
 
+#проверить откуда тянется бд
+grep -rn "database" config/ core/ public/
+
+
 # 3. Записать настройки подключения в config/db.php
 cat << 'EOF' > config/db.php
 <?php
